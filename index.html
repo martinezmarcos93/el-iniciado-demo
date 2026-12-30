@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Iniciado · Demo</title>
+<meta name="description" content="Demo jugable de El Iniciado: Malkuth, la primera esfera. Juego de acción en pixel art de MMAC Dev Lab. Se juega en el navegador.">
+<style>
+html, body { margin: 0; height: 100%; background: #07040c; color: #f2e6c8; font-family: system-ui, sans-serif; overflow: hidden; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#tapa { position: absolute; inset: 0; box-sizing: border-box; padding: 24px; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; text-align: center;
+  background: linear-gradient(#07040c99, #07040ce6), url("index.png") center / cover no-repeat #07040c; }
+#tapa[hidden] { display: none; }
+h1 { margin: 0; font: 600 clamp(36px, 7vw, 64px) "Liberation Serif", Georgia, serif; color: #ffe28a; }
+p { margin: 0; max-width: 34em; line-height: 1.5; }
+.chico { font-size: 14px; color: #b5a6bd; }
+dl { margin: 4px 0; display: grid; grid-template-columns: auto auto; gap: 4px 18px; text-align: left; font-size: 14px; }
+dt { color: #ffe28a; } dd { margin: 0; }
+button { font: 600 18px system-ui, sans-serif; padding: 12px 36px; min-height: 44px; border: 1px solid #ffe28a; border-radius: 4px; background: #2a1d2c; color: #ffe28a; cursor: pointer; }
+button:hover, button:focus-visible { background: #ffe28a; color: #120d1a; outline: none; }
+progress { width: min(320px, 80vw); accent-color: #ffe28a; }
+#aviso { color: #ffb45a; }
+a { color: #ffe28a; }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Tu navegador no puede mostrar el juego.</canvas>
+<main id="tapa">
+  <h1>El Iniciado</h1>
+  <p>Demo · Malkuth, la primera de las diez esferas</p>
+  <dl>
+    <dt>W A S D</dt><dd>moverse</dd>
+    <dt>Clic izquierdo</dt><dd>golpear</dd>
+    <dt>Clic derecho</dt><dd>transmutar</dd>
+    <dt>Espacio</dt><dd>esquivar</dd>
+    <dt>E</dt><dd>usar; mantener: frasco</dd>
+    <dt>Escape</dt><dd>pausa</dd>
+  </dl>
+  <p class="chico">También con joystick. Las teclas se cambian en Controles. La partida se guarda en este navegador.</p>
+  <p id="aviso" role="status"></p>
+  <button id="jugar">Jugar</button>
+  <progress id="barra" hidden aria-label="Descarga del juego"></progress>
+  <p class="chico">MMAC Dev Lab · <a href="https://www.youtube.com/@mmacdevlab" target="_blank" rel="noopener">@mmacdevlab</a></p>
+  <noscript>Hace falta JavaScript para jugar.</noscript>
+</main>
+<script src="index.js"></script>
+<script>
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7150296,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const HILOS = false;
+const $ = (id) => document.getElementById(id);
+const megas = Math.round(Object.values(CONFIG.fileSizes).reduce((a, b) => a + b, 0) / 1e6);
+const dedo = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+if (dedo) {
+  $('aviso').textContent = 'Todavía no hay controles táctiles: hace falta teclado o joystick. Abrilo en una computadora.';
+  $('jugar').textContent = 'Entrar igual';
+}
+function fallo(e) {
+  console.error(e);
+  $('tapa').hidden = false;
+  $('barra').hidden = true;
+  $('aviso').textContent = 'No se pudo abrir el juego: ' + (e && e.message ? e.message : e);
+}
+$('canvas').addEventListener('contextmenu', (e) => e.preventDefault());
+// En pantalla completa, Escape es la pausa del juego; para salir se lo mantiene apretado (Chrome y Edge).
+document.addEventListener('fullscreenchange', () => {
+  if (!navigator.keyboard || !navigator.keyboard.lock) return;
+  if (document.fullscreenElement) navigator.keyboard.lock(['Escape']).catch(console.warn);
+  else navigator.keyboard.unlock();
+});
+// Se empieza con un clic: así el navegador deja sonar la música, y nadie descarga el juego sin querer.
+$('jugar').addEventListener('click', () => {
+  const faltan = Engine.getMissingFeatures({ threads: HILOS });
+  if (faltan.length) { fallo('a este navegador le falta ' + faltan.join(', ')); return; }
+  $('jugar').hidden = true;
+  $('barra').hidden = false;
+  $('aviso').textContent = 'Descargando…';
+  new Engine(CONFIG).startGame({
+    onProgress(va, total) {
+      if (!(va > 0 && total > 0)) return;
+      $('barra').max = total;
+      $('barra').value = va;
+      $('aviso').textContent = va < total ? `Descargando ${Math.round(va / 1e6)} de ${Math.round(total / 1e6)} MB` : 'Abriendo…';
+    },
+  }).then(() => { $('tapa').hidden = true; $('canvas').focus(); }, fallo);
+});
+if (!dedo) $('aviso').textContent = `Descarga: ${megas} MB como máximo`;
+</script>
+</body>
+</html>
+
