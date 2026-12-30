@@ -2,12 +2,17 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>El Iniciado · Demo</title>
 <meta name="description" content="Demo jugable de El Iniciado: Malkuth, la primera esfera. Juego de acción en pixel art de MMAC Dev Lab. Se juega en el navegador.">
 <style>
 html, body { margin: 0; height: 100%; background: #07040c; color: #f2e6c8; font-family: system-ui, sans-serif; overflow: hidden; }
-#canvas { display: block; }
+#canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#gira { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #07040cf2; color: #ffe28a; font-size: 20px; }
+@media (orientation: portrait) { body.dedo.jugando #gira { display: flex; } }
+@media (max-height: 480px) { #tapa { gap: 8px; padding: 12px; } h1 { font-size: 32px; } }
+.dedo .teclas { display: none; } body:not(.dedo) .toque { display: none; }
+body.dedo { position: fixed; inset: 0; }
 #canvas:focus { outline: none; }
 #tapa { position: absolute; inset: 0; box-sizing: border-box; padding: 24px; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; text-align: center;
   background: linear-gradient(#07040c99, #07040ce6), url("index.png") center / cover no-repeat #07040c; }
@@ -29,10 +34,11 @@ a { color: #ffe28a; }
 </head>
 <body>
 <canvas id="canvas" tabindex="0">Tu navegador no puede mostrar el juego.</canvas>
+<div id="gira">Girá el teléfono para jugar</div>
 <main id="tapa">
   <h1>El Iniciado</h1>
   <p>Demo · Malkuth, la primera de las diez esferas</p>
-  <dl>
+  <dl class="teclas">
     <dt>W A S D</dt><dd>moverse</dd>
     <dt>Clic izquierdo</dt><dd>golpear</dd>
     <dt>Clic derecho</dt><dd>transmutar</dd>
@@ -40,7 +46,9 @@ a { color: #ffe28a; }
     <dt>E</dt><dd>usar; mantener: frasco</dd>
     <dt>Escape</dt><dd>pausa</dd>
   </dl>
-  <p class="chico">También con joystick. Las teclas se cambian en Controles. La partida se guarda en este navegador.</p>
+  <p class="toque">Se juega con el teléfono en horizontal. A la izquierda, una palanca donde apoyes el pulgar. A la derecha, los botones.</p>
+  <p class="chico toque">La partida se guarda en este navegador.</p>
+  <p class="chico teclas">También con joystick. Las teclas se cambian en Controles. La partida se guarda en este navegador.</p>
   <p id="aviso" role="status"></p>
   <button id="jugar">Jugar</button>
   <progress id="barra" hidden aria-label="Descarga del juego"></progress>
@@ -49,14 +57,14 @@ a { color: #ffe28a; }
 </main>
 <script src="index.js"></script>
 <script>
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7150296,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7159044,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const HILOS = false;
 const $ = (id) => document.getElementById(id);
+// GitHub Pages la manda comprimida: baja cerca del 37 % de lo que pesa.
 const megas = Math.round(Object.values(CONFIG.fileSizes).reduce((a, b) => a + b, 0) / 1e6);
 const dedo = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
 if (dedo) {
-  $('aviso').textContent = 'Todavía no hay controles táctiles: hace falta teclado o joystick. Abrilo en una computadora.';
-  $('jugar').textContent = 'Entrar igual';
+  document.body.classList.add('dedo');
 }
 function fallo(e) {
   console.error(e);
@@ -76,6 +84,12 @@ $('jugar').addEventListener('click', () => {
   const faltan = Engine.getMissingFeatures({ threads: HILOS });
   if (faltan.length) { fallo('a este navegador le falta ' + faltan.join(', ')); return; }
   $('jugar').hidden = true;
+  document.body.classList.add('jugando');
+  if (dedo && document.documentElement.requestFullscreen) { // En iPhone no se puede: se juega adentro del navegador.
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+      .then(() => screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : null)
+      .catch((e) => console.warn('Sin pantalla completa: ' + e.message));
+  }
   $('barra').hidden = false;
   $('aviso').textContent = 'Descargando…';
   new Engine(CONFIG).startGame({
@@ -87,7 +101,7 @@ $('jugar').addEventListener('click', () => {
     },
   }).then(() => { $('tapa').hidden = true; $('canvas').focus(); }, fallo);
 });
-if (!dedo) $('aviso').textContent = `Descarga: ${megas} MB como máximo`;
+$('aviso').textContent = `Descarga: unos ${Math.round(megas * 0.37)} MB`;
 </script>
 </body>
 </html>
